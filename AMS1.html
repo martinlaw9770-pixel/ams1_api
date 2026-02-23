@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMS Audit Log</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lucide/0.263.0/lucide.min.js"></script>
+    <style>
+        /* Status Animations */
+        @keyframes pulse-orange {
+            0%, 100% { background-color: #fff7ed; border-color: #fdba74; }
+            50% { background-color: #ffedd5; border-color: #f97316; }
+        }
+        .animate-attention { animation: pulse-orange 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-6 font-sans">
+
+    <header class="max-w-6xl mx-auto bg-slate-900 text-white p-6 rounded-xl shadow-lg mb-6 flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold uppercase tracking-wider">Inbound Artwork Check</h1>
+            <p class="text-xs text-gray-400 mt-1">SOP Audit Trail & Specification Validator</p>
+        </div>
+        <div class="text-right">
+            <div id="statusIndicator" class="text-xs font-mono text-green-400 flex items-center gap-2">
+                <span class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                </span>
+                System Live
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 border-b pb-2 flex items-center gap-2">
+                    <i data-lucide="package" class="w-4 h-4"></i> Product Context
+                </h2>
+                <div class="grid grid-cols-4 gap-4">
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Checker Name</label>
+                        <input type="text" id="checker" class="w-full border rounded p-2 text-sm font-bold bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. John Doe">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Principal Code</label>
+                        <input type="text" id="p_code" class="w-full border rounded p-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. 1">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Principal Name</label>
+                        <input type="text" id="principal_name" class="w-full border rounded p-2 text-sm font-bold bg-gray-100 focus:ring-2 focus:ring-blue-500 outline-none cursor-not-allowed" placeholder="---" readonly>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Product Code</label>
+                        <input type="text" id="sku" class="w-full border rounded p-2 text-sm font-bold text-blue-700 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. KS191F">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Batch Number</label>
+                        <input type="text" id="batch" class="w-full border rounded p-2 text-sm font-bold uppercase focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. B12345">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">GRN No.</label>
+                        <input type="text" id="grn" class="w-full border rounded p-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. OP28005603">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 border-b pb-2 flex items-center gap-2">
+                    <i data-lucide="scan-line" class="w-4 h-4"></i> Physical Sample Check
+                </h2>
+                
+                <div class="space-y-1">
+                    
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors border-b border-gray-100">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Carton</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_1" data-type="1" data-label="Carton"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_1">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_1" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors border-b border-gray-100">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Product Insert (PI)</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_2" data-type="2" data-label="Product Insert"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_2">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_2" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors border-b border-gray-100">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Bottle/Vial Label</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_3" data-type="3" data-label="Bottle Label"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_3">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_3" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors border-b border-gray-100">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Blister</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_4" data-type="4" data-label="Blister"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_4">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_4" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors border-b border-gray-100">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Sticker</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_5" data-type="5" data-label="Sticker"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_5">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_5" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors border-b border-gray-100">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Other 1</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_6" data-type="6" data-label="Other 1"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_6">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_6" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors border-b border-gray-100">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Other 2</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_7" data-type="7" data-label="Other 2"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_7">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_7" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-12 gap-3 items-center p-2 rounded hover:bg-slate-50 transition-colors">
+                        <div class="col-span-3 text-xs font-bold text-gray-600 uppercase">Other 3</div>
+                        <div class="col-span-3">
+                            <input type="text" id="input_8" data-type="8" data-label="Other 3"
+                                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 outline-none transition-all" 
+                                placeholder="Scan Code" onblur="validateCode(this)">
+                        </div>
+                        <div class="col-span-3">
+                            <div class="text-xs text-gray-500 font-mono text-center p-1 bg-gray-50 rounded border" id="active_spec_8">
+                                <span class="text-gray-400">-</span>
+                            </div>
+                        </div>
+                        <div class="col-span-3 flex justify-end">
+                            <span id="badge_8" class="px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase">WAITING</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="submitBatch()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-bold text-lg shadow-lg transition-all flex justify-center items-center gap-2 transform active:scale-95">
+                    <i data-lucide="save"></i> SUBMIT & LOG
+                </button>
+                <button onclick="clearForm()" class="px-6 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl font-bold transition-all flex justify-center items-center gap-2">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i> CLEAR
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-6">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
+                <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 border-b pb-2">Results Preview</h2>
+                <div id="resultsPreview" class="flex-grow bg-slate-900 rounded p-4 text-xs font-mono overflow-auto h-64 mb-4 shadow-inner">
+                    <pre class="text-green-400">Awaiting input...</pre>
+                </div>
+                <button onclick="copyResults()" class="w-full py-3 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-lg font-bold text-sm flex justify-center items-center gap-2 transition-colors">
+                    <i data-lucide="copy" class="w-4 h-4"></i> COPY COMPLIANCE TABLE
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div id="addSpecModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-md border-t-4 border-red-500 animate-attention">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 class="font-bold text-lg text-red-600 uppercase flex items-center gap-2">
+                    <i data-lucide="alert-triangle"></i> New Spec Detected
+                </h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">&times;</button>
+            </div>
+            <p class="text-xs text-gray-600 mb-4 bg-red-50 p-2 rounded">
+                The code <strong id="display_code" class="text-red-700 font-mono"></strong> is not registered for <strong id="display_type"></strong>.
+            </p>
+            
+            <div class="space-y-3">
+                <input type="hidden" id="modal_sku">
+                <input type="hidden" id="modal_type_id">
+                <input type="hidden" id="modal_code">
+                
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Implementation Date</label>
+                    <input type="date" id="modal_date" class="w-full border p-2 rounded text-sm focus:ring-2 focus:ring-red-200 outline-none">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-gray-500 uppercase">Authorization Password</label>
+                    <input type="password" id="modal_pass" class="w-full border border-red-300 p-2 rounded text-sm bg-red-50 focus:ring-2 focus:ring-red-200 outline-none" placeholder="Required for Entry">
+                </div>
+            </div>
+
+            <div class="mt-6 flex gap-3">
+                <button onclick="saveNewSpec()" class="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded font-bold text-sm shadow-md">AUTHORIZE & ADD</button>
+                <button onclick="closeModal()" class="px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded font-bold text-sm">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURATION: Maps ID to Label (for Reporting)
+        const COMPONENT_LABELS = {
+            1: "Carton",
+            2: "Product Insert (PI)",
+            3: "Bottle/Vial Label",
+            4: "Blister",
+            5: "Sticker",
+            6: "Other 1",
+            7: "Other 2",
+            8: "Other 3"
+        };
+
+        // INITIALIZATION
+        window.onload = () => {
+            lucide.createIcons();
+        };
+
+        // VALIDATION LOGIC
+        async function validateCode(input) {
+            const code = input.value.trim();
+            const typeId = input.dataset.type;
+            const label = input.dataset.label;
+            const sku = document.getElementById('sku').value.trim();
+            const pCode = document.getElementById('p_code').value.trim();
+            const badge = document.getElementById(`badge_${typeId}`);
+            
+            // Clean up UI if empty
+            if (!code) {
+                resetBadge(badge, input);
+                return;
+            }
+
+            if (!sku || !pCode) {
+                alert("Please enter Principal Code and SKU first.");
+                input.value = "";
+                return;
+            }
+
+            badge.innerText = "CHECKING...";
+            badge.className = "px-2 py-1 rounded text-[10px] font-bold bg-blue-100 text-blue-600 w-full text-center uppercase animate-pulse";
+
+            try {
+                const res = await fetch('/api/v1/check-spec', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sku: sku,
+                        p_code: pCode,
+                        type: parseInt(typeId),
+                        code: code
+                    })
+                });
+                const data = await res.json();
+
+                if (data.status === "ACTIVE") {
+                    badge.innerText = "COMPLIANT";
+                    badge.className = "px-2 py-1 rounded text-[10px] font-bold bg-green-100 text-green-700 w-full text-center uppercase";
+                    input.classList.add("bg-green-50", "border-green-300", "text-green-800");
+                    input.classList.remove("bg-red-50", "border-red-300", "text-red-800", "bg-amber-50", "border-amber-300");
+                } 
+                else if (data.status === "ON-HOLD") {
+                    badge.innerText = "NON-COMPLIANT";
+                    badge.className = "px-2 py-1 rounded text-[10px] font-bold bg-red-100 text-red-700 w-full text-center uppercase";
+                    input.classList.add("bg-red-50", "border-red-300", "text-red-800");
+                    input.classList.remove("bg-green-50", "border-green-300", "text-green-800");
+                } 
+                else {
+                    badge.innerText = "NON-COMPLIANT (NEW)";
+                    badge.className = "px-2 py-1 rounded text-[10px] font-bold bg-amber-100 text-amber-700 w-full text-center uppercase";
+                    input.classList.add("bg-amber-50", "border-amber-300");
+                    openAddSpecModal(sku, pCode, typeId, code, label);
+                }
+            } catch (err) {
+                console.error(err);
+                badge.innerText = "ERROR";
+            }
+            updatePreview();
+        }
+
+        function resetBadge(badge, input) {
+            badge.innerText = "WAITING";
+            badge.className = "px-2 py-1 rounded text-[10px] font-bold bg-gray-100 text-gray-400 w-full text-center uppercase";
+            input.classList.remove("bg-green-50", "border-green-300", "text-green-800", "bg-red-50", "border-red-300", "text-red-800", "bg-amber-50", "border-amber-300");
+        }
+        
+        // Function to fetch principal name from mapping
+        async function fetchPrincipalName() {
+            const pCode = document.getElementById('p_code').value.trim();
+            const principalNameField = document.getElementById('principal_name');
+            
+            if (!pCode) {
+                principalNameField.value = '';
+                principalNameField.placeholder = 'Auto-filled from mapping';
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/v1/principal-name?p_code=${encodeURIComponent(pCode)}`);
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    principalNameField.value = data.principal_name;
+                    // Optional: Add tooltip or additional info
+                    if (data.agency_name) {
+                        principalNameField.title = `Agency: ${data.agency_name}`;
+                    }
+                } else {
+                    principalNameField.value = '';
+                    principalNameField.placeholder = 'Code not found in mapping';
+                    principalNameField.classList.add('text-red-500');
+                    
+                    // Remove red styling after 3 seconds
+                    setTimeout(() => {
+                        principalNameField.classList.remove('text-red-500');
+                        principalNameField.placeholder = 'Auto-filled from mapping';
+                    }, 3000);
+                }
+            } catch (error) {
+                console.error('Error fetching principal name:', error);
+                principalNameField.value = '';
+                principalNameField.placeholder = 'Error fetching data';
+            }
+        }
+        
+        async function fetchActiveSpecs() {
+            const sku = document.getElementById('sku').value.trim();
+            const pCode = document.getElementById('p_code').value.trim();
+            
+            if (!sku || !pCode) {
+                // Clear all active spec displays if fields are empty
+                for (let i = 1; i <= 8; i++) {
+                    document.getElementById(`active_spec_${i}`).innerHTML = '<span class="text-gray-400">-</span>';
+                    document.getElementById(`input_${i}`).placeholder = 'Scan Code'; // Reset placeholder
+                }
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/v1/active-specs?sku=${encodeURIComponent(sku)}&p_code=${encodeURIComponent(pCode)}`);
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    // Update each component's active spec display AND placeholder
+                    for (let i = 1; i <= 8; i++) {
+                        const specCode = data.specs[i];
+                        const activeSpecElement = document.getElementById(`active_spec_${i}`);
+                        const inputElement = document.getElementById(`input_${i}`);
+                        
+                        if (specCode && specCode.trim() !== '') {
+                            activeSpecElement.innerHTML = `
+                                <div class="flex items-center justify-between">
+                                    <span class="text-green-600 font-bold text-xs">${specCode}</span>
+                                    <span class="text-green-500 text-[8px]">ACTIVE</span>
+                                </div>
+                            `;
+                            inputElement.placeholder = `Expected: ${specCode}`;
+                        } else {
+                            activeSpecElement.innerHTML = '<span class="text-red-400 text-xs">No active spec</span>';
+                            inputElement.placeholder = 'Scan Code';
+                        }
+                    }
+                } else {
+                    alert('Error fetching specs: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error fetching active specs:', error);
+            }
+        }
+
+        // Function to populate active specs as placeholders
+        async function setActiveSpecsAsPlaceholders() {
+            const sku = document.getElementById('sku').value.trim();
+            const pCode = document.getElementById('p_code').value.trim();
+            
+            if (!sku || !pCode) return;
+            
+            try {
+                const res = await fetch(`get_active_specs.php?sku=${encodeURIComponent(sku)}&p_code=${encodeURIComponent(pCode)}`);
+                const data = await res.json();
+                
+                if (data.status === 'success') {
+                    // Set placeholders for each input
+                    for (let i = 1; i <= 8; i++) {
+                        const specCode = data.specs[i];
+                        const inputElement = document.getElementById(`input_${i}`);
+                        
+                        if (specCode && specCode.trim() !== '') {
+                            inputElement.placeholder = `Expected: ${specCode}`;
+                        } else {
+                            inputElement.placeholder = 'Scan Code';
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error setting placeholders:', error);
+            }
+        }
+
+        // ADD SPEC MODAL LOGIC
+        function openAddSpecModal(sku, pCode, typeId, code, label) {
+            document.getElementById('addSpecModal').classList.remove('hidden');
+            
+            document.getElementById('modal_sku').value = sku;
+            document.getElementById('modal_type_id').value = typeId;
+            document.getElementById('modal_code').value = code;
+            
+            // Visuals
+            document.getElementById('display_code').innerText = code;
+            document.getElementById('display_type').innerText = label;
+            
+            document.getElementById('modal_date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('modal_pass').value = '';
+        }
+
+        function closeModal() {
+            document.getElementById('addSpecModal').classList.add('hidden');
+        }
+
+        async function saveNewSpec() {
+            const pass = document.getElementById('modal_pass').value;
+            const sku = document.getElementById('modal_sku').value;
+            const type = document.getElementById('modal_type_id').value;
+            const code = document.getElementById('modal_code').value;
+            const date = document.getElementById('modal_date').value;
+            const pCode = document.getElementById('p_code').value;
+
+            const formData = new FormData();
+            formData.append('password', pass);
+            formData.append('sku', sku);
+            formData.append('principal_code', pCode);
+            formData.append('component_type', type);
+            formData.append('spec_code', code);
+            formData.append('implementation_date', date);
+
+            const res = await fetch('add_spec.php', { method: 'POST', body: formData });
+            const text = await res.text();
+
+            if (text.trim() === "Success") {
+                alert("Spec Added Successfully!");
+                closeModal();
+                // Re-validate to turn green
+                validateCode(document.getElementById(`input_${type}`));
+            } else {
+                alert(text);
+            }
+        }
+
+        // REPORTING & LOGGING
+        function updatePreview() {
+            const batch = document.getElementById('batch').value || "[Not Set]";
+            const sku = document.getElementById('sku').value || "[Not Set]";
+            const grn = document.getElementById('grn').value || "[Not Set]";
+            const checker = document.getElementById('checker').value || "[Not Set]";
+            const pCode = document.getElementById('p_code').value || "[Not Set]";
+            
+            // Create TSV/CSV-like format with header and tab-separated values
+            let tsv = `GRN No.\t${grn}\n`;
+            tsv += `SKU\t${sku}\n`;
+            tsv += `Batch\t${batch}\n`;
+            tsv += `\n`;
+            tsv += `Component\tScanned Code\tStatus\n`;
+            tsv += `--------\t------------\t------\n`;
+            
+            // Build rows
+            for (let i = 1; i <= 8; i++) {
+                const input = document.getElementById(`input_${i}`);
+                const badge = document.getElementById(`badge_${i}`);
+                
+                if(input.value) {
+                    const label = COMPONENT_LABELS[i];
+                    let status = "";
+                    
+                    // Map badge status to Excel-friendly format
+                    if (badge.innerText === "COMPLIANT") {
+                        status = "COMPLIANT";
+                    } else if (badge.innerText === "NON-COMPLIANT") {
+                        status = "NON-COMPLIANT";
+                    } else if (badge.innerText.includes("NON-COMPLIANT")) {
+                        status = "NON-COMPLIANT (NEW)";
+                    } else if (badge.innerText === "ERROR") {
+                        status = "ERROR";
+                    } else {
+                        status = badge.innerText;
+                    }
+                    
+                    tsv += `${label}\t${input.value}\t${status}\n`;
+                }
+            }
+            
+            // If no data, show a placeholder
+            if (tsv.split('\n').length <= 8) {
+                tsv += `No components checked\t\t\n`;
+            }
+            
+            // Display in a monospace font for alignment
+            const previewDiv = document.getElementById('resultsPreview');
+            previewDiv.innerHTML = `<pre class="text-xs font-mono whitespace-pre">${tsv}</pre>`;
+        }
+
+        function copyResults() {
+            const previewDiv = document.getElementById('resultsPreview');
+            const preElement = previewDiv.querySelector('pre');
+            
+            if (!preElement || preElement.textContent.includes('Awaiting input')) {
+                alert("No data to copy!");
+                return;
+            }
+            
+            // Copy the TSV text
+            navigator.clipboard.writeText(preElement.textContent).then(() => {
+                // Visual feedback
+                const originalText = previewDiv.innerHTML;
+                
+                setTimeout(() => {
+                    previewDiv.innerHTML = originalText;
+                }, 2000);
+            });
+        }
+
+        async function submitBatch() {
+            const payload = {
+                checker: document.getElementById('checker').value,
+                p_code: document.getElementById('p_code').value,
+                sku: document.getElementById('sku').value,
+                batch: document.getElementById('batch').value,
+                carton: document.getElementById('input_1').value,
+                pi: document.getElementById('input_2').value,
+                label: document.getElementById('input_3').value,
+                blister: document.getElementById('input_4').value,
+                sticker: document.getElementById('input_5').value,
+                other1: document.getElementById('input_6').value,
+                other2: document.getElementById('input_7').value,
+                other3: document.getElementById('input_8').value,
+            };
+
+            if(!payload.checker || !payload.batch || !payload.sku) {
+                alert("Please fill in Checker Name, SKU, and Batch Number.");
+                return;
+            }
+
+            const res = await fetch('/api/v1/log-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            
+            if(data.status === 'success') {
+                alert("Log Saved Successfully.");
+                clearForm();
+            } else {
+                alert("Error saving log: " + data.message);
+            }
+        }
+
+        function clearForm() {
+            if(!confirm("Clear all fields?")) return;
+            
+            // Clear inputs
+            document.querySelectorAll('input[type="text"]').forEach(i => {
+                i.value = '';
+                i.classList.remove("bg-green-50", "border-green-300", "text-green-800", "bg-red-50", "border-red-300", "text-red-800", "bg-amber-50", "border-amber-300");
+                i.placeholder = 'Scan Code'; // Reset placeholder
+            });
+            
+            // Reset Badges
+            for (let i = 1; i <= 8; i++) {
+                resetBadge(document.getElementById(`badge_${i}`), document.getElementById(`input_${i}`));
+            }
+            
+            // Clear active spec displays
+            for (let i = 1; i <= 8; i++) {
+                document.getElementById(`active_spec_${i}`).innerHTML = '<span class="text-gray-400">-</span>';
+            }
+            
+            document.getElementById('resultsPreview').innerHTML = '<pre class="text-green-400">Awaiting input...</pre>';
+        }
+        
+       
+        document.addEventListener('DOMContentLoaded', function() {
+            const skuField = document.getElementById('sku');
+            const pCodeField = document.getElementById('p_code');
+            
+            // Use debounce to prevent too many API calls
+            let fetchTimeout;
+            function debouncedFetch() {
+                clearTimeout(fetchTimeout);
+                fetchTimeout = setTimeout(() => {
+                    fetchActiveSpecs();
+                    fetchPrincipalName(); // Add this line
+                }, 500);
+            }
+            
+            // Trigger on input change
+            skuField.addEventListener('input', debouncedFetch);
+            pCodeField.addEventListener('input', debouncedFetch);
+            
+            // Also trigger when field loses focus
+            skuField.addEventListener('blur', fetchActiveSpecs);
+            pCodeField.addEventListener('blur', () => {
+                fetchActiveSpecs();
+                fetchPrincipalName(); // Add this line
+            });
+            
+            // Also fetch principal name on page load if code is already present
+            if (pCodeField.value.trim()) {
+                fetchPrincipalName();
+            }
+            
+            // INITIALIZATION - Keep this from the first DOMContentLoaded
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
