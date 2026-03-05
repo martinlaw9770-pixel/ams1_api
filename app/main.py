@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from app.endpoints import specs, principal, batch
+from app.endpoints import item
 
 app = FastAPI(title="AMS1 API")  # 👈 Global auth
 
@@ -17,3 +18,4 @@ def read_root():
 app.include_router(specs.router, prefix="/api/v1", tags=["specs"])
 app.include_router(principal.router, prefix="/api/v1", tags=["principal"])
 app.include_router(batch.router, prefix="/api/v1", tags=["batch"])
+app.include_router(item.router, prefix="/api/v1", tags=["item"])

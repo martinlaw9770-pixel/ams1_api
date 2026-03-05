@@ -60,3 +60,9 @@ class AgencyMapping(Base):
     principal_code = Column(String(50), unique=True, nullable=False)
     principal_name = Column(String(255), nullable=False)
     agency_name = Column(String(255))
+
+class ItemMaster(Base):
+    __tablename__ = 'item_master'
+
+    sku = Column(String(50), primary_key=True, nullable=False)
+    description = Column(String(255), nullable=False)

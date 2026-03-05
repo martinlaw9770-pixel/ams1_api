@@ -116,3 +116,6 @@ def create_specdoc_log(db: Session, log_data: schemas.BatchLogRequest):
     db.commit()
     db.refresh(db_log)
     return db_log
+
+def get_item_by_sku(db: Session, sku: str):
+    return db.query(models.ItemMaster).filter(models.ItemMaster.sku == sku).first()

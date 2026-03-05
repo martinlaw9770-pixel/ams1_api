@@ -66,9 +66,16 @@
                         <label class="text-xs font-bold text-gray-500 uppercase block mb-1">GRN No.</label>
                         <input type="text" id="grn" class="w-full border rounded p-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. OP28005603">
                     </div>
-                    <div>
-                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Specification Doc Number (optional)</label>
-                        <input type="text" id="spec_doc_id" class="w-full border rounded p-2 text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. DOC-123">
+                    
+                    <div class="flex items-center gap-2">
+                        <div class="flex items-center whitespace-nowrap">
+                            <input type="checkbox" id="word_by_word" class="mr-1">
+                            <label for="word_by_word" class="text-xs font-medium text-gray-700">Word by word checking</label>
+                        </div>
+                    </div>
+                    <div class="col-span-4">
+                        <label class="text-xs font-bold text-gray-500 uppercase block mb-1">Item Description</label>
+                        <input type="text" id="item_description" class="w-full border rounded p-2 text-sm font-bold bg-gray-100 focus:ring-2 focus:ring-blue-500 outline-none cursor-not-allowed" placeholder="---" readonly>
                     </div>
                 </div>
             </div>
@@ -219,23 +226,6 @@
                 </div>
             </div>
 
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 border-b pb-2 flex items-center gap-2">
-                    <i data-lucide="package" class="w-4 h-4"></i> Follow-up actions
-                </h2>
-                <div class="grid grid-cols-1">
-                    <div>
-                        <div class="text-base font-bold text-gray-500 uppercase block mb-1">
-                            Enter as instructed on the specification document/principal instructions
-                        </div class="text-xs font-bold text-gray-500 uppercase block mb-1">
-                        <div>
-                            Leave blank if entry is not needed
-                        </div>
-                        <input type="text" id="follow_up_actions" class="w-full border rounded p-2 text-sm font-bold bg-gray-50 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="e.g. Check with QA">
-                    </div>
-                </div>
-            </div>
-
 
             <div class="flex gap-4">
                 <button onclick="submitBatch()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-xl font-bold text-lg shadow-lg transition-all flex justify-center items-center gap-2 transform active:scale-95">
@@ -250,7 +240,7 @@
         <div class="space-y-6">
             <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
                 <h2 class="text-sm font-bold text-slate-800 uppercase mb-4 border-b pb-2">Results Preview</h2>
-                <div id="resultsPreview" class="flex-grow bg-slate-900 rounded p-4 text-xs font-mono overflow-auto h-64 mb-4 shadow-inner">
+                <div id="resultsPreview" class="flex-grow bg-white-900 rounded p-4 text-xs font-mono overflow-auto h-64 mb-4 shadow-inner">
                     <pre class="text-green-400">Awaiting input...</pre>
                 </div>
                 <button onclick="copyResults()" class="w-full py-3 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 rounded-lg font-bold text-sm flex justify-center items-center gap-2 transition-colors">
@@ -473,6 +463,37 @@
             }
         }
 
+        async function fetchItemDescription() {
+            const sku = document.getElementById('sku').value.trim();
+            const descField = document.getElementById('item_description');
+            if (!sku) {
+                descField.value = '';
+                descField.placeholder = 'Auto-filled from item master';
+                return;
+            }
+            try {
+                const res = await fetch(`/api/v1/item-description?sku=${encodeURIComponent(sku)}`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    descField.value = data.description;
+                    descField.classList.remove('text-red-500');
+                    descField.placeholder = '';
+                } else {
+                    descField.value = '';
+                    descField.placeholder = 'SKU not found in item master';
+                    descField.classList.add('text-red-500');
+                    setTimeout(() => {
+                        descField.classList.remove('text-red-500');
+                        descField.placeholder = 'Auto-filled from item master';
+                    }, 3000);
+                }
+            } catch (error) {
+                console.error('Error fetching item description:', error);
+                descField.value = '';
+                descField.placeholder = 'Error fetching data';
+            }
+        }
+        
         // Function to populate active specs as placeholders
         async function setActiveSpecsAsPlaceholders() {
             const sku = document.getElementById('sku').value.trim();
@@ -573,24 +594,28 @@
         function updatePreview() {
             const batch = document.getElementById('batch').value || "[Not Set]";
             const sku = document.getElementById('sku').value || "[Not Set]";
+            const description = document.getElementById('item_description').value || "[Not Found]";
             const grn = document.getElementById('grn').value || "[Not Set]";
             const checker = document.getElementById('checker').value || "[Not Set]";
             const pCode = document.getElementById('p_code').value || "[Not Set]";
+            const method = document.getElementById('word_by_word').checked ? 'WBW' : 'AW Code';
             
             let tsv = `GRN No.\t${grn}\n`;
             tsv += `SKU\t${sku}\n`;
+            tsv += `Description\t${description}\n`;
             tsv += `Batch\t${batch}\n`;
+            tsv += `Checking method\t${method}\n`;   // 👈 new line
             tsv += `\n`;
             tsv += `Component\tScanned Code\tStatus\n`;
             tsv += `--------\t------------\t------\n`;
             
-            let componentCount = 0;   // 👈 define counter
+            let componentCount = 0;
             for (let i = 1; i <= 8; i++) {
                 const input = document.getElementById(`input_${i}`);
                 const badge = document.getElementById(`badge_${i}`);
                 
                 if (input.value) {
-                    componentCount++;   // 👈 increment when a component has input
+                    componentCount++;
                     const label = COMPONENT_LABELS[i];
                     let status = "";
                     
@@ -711,6 +736,8 @@
                 i.placeholder = 'Scan Code'; // Reset placeholder
             });
             
+            document.getElementById('word_by_word').checked = false;
+
             // Reset Badges
             for (let i = 1; i <= 8; i++) {
                 resetBadge(document.getElementById(`badge_${i}`), document.getElementById(`input_${i}`));
@@ -735,7 +762,8 @@
                 clearTimeout(fetchTimeout);
                 fetchTimeout = setTimeout(() => {
                     fetchActiveSpecs();
-                    fetchPrincipalName(); // Add this line
+                    fetchPrincipalName()
+                    fetchItemDescription(); 
                 }, 500);
             }
             
@@ -747,8 +775,13 @@
             skuField.addEventListener('blur', fetchActiveSpecs);
             pCodeField.addEventListener('blur', () => {
                 fetchActiveSpecs();
-                fetchPrincipalName(); // Add this line
+                fetchPrincipalName()
+                fetchItemDescription(); 
             });
+
+            if (skuField.value.trim()) {
+                fetchItemDescription();
+            }
             
             // Also fetch principal name on page load if code is already present
             if (pCodeField.value.trim()) {

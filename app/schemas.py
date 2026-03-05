@@ -62,5 +62,10 @@ class BatchLogRequest(BaseModel):
     other2: str
     other3: str
 
+class ItemDescriptionResponse(BaseModel):
+    status: str  # "success" or "not_found"
+    description: str | None = None
+    message: str | None = None
+
 #define request schemas - tell fasAPI what to expect and validate
 # defined response schemas - standardize API responses, make it easier for clients to handle responses, and provide clear error messages when something goes wrong
